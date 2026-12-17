@@ -19,5 +19,11 @@
  "software_hidden_repos": [
   "alexgkim.github.io",
   "cv"
- ]
+ ],
+ "journal_overrides": {
+  "arXiv:2512.03227": {
+   "pub": "The Astrophysical Journal",
+   "doi": "10.3847/1538-4357/ae517b"
+  }
+ }
 }

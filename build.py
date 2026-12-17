@@ -232,6 +232,16 @@ def build(p, cfg, docs, repos, status, today):
     orcid = cfg["orcid"]
     lead_max = cfg.get("lead_author_max_position", 3)
     excl = set(cfg.get("exclude_bibcodes", []))
+    # Journal details for papers ADS still lists as preprints. Ignored once
+    # ADS has the journal record.
+    over = cfg.get("journal_overrides", {})
+    for d in docs:
+        if d.get("pub") != "arXiv e-prints":
+            continue
+        for key in ("arXiv:" + (arxiv_id(d) or ""), d.get("bibcode")):
+            if key in over:
+                d.update(over[key])
+                d["doi"] = [over[key]["doi"]] if "doi" in over[key] else d.get("doi")
     rows = [(d, my_position(d, orcid)) for d in docs if d.get("bibcode") not in excl]
     # Featured and theme papers can be named by bibcode, arXiv id or DOI. An
     # arXiv id keeps matching after ADS merges the preprint into its journal
