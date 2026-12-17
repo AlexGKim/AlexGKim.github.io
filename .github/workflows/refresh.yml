@@ -5,10 +5,16 @@ on:
     - cron: "17 13 * * 1"   # every Monday, 5:17 AM Pacific
   workflow_dispatch:         # "Run workflow" button for an update on demand
   push:
-    paths: ["data/**", "template.html", "build.py"]
+    branches: [master, main]
+    paths: ["data/profile.json", "data/config.json", "assets/**", "build.py"]
 
 permissions:
   contents: write
+  issues: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -18,14 +24,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build from ADS
+
+      - name: Fetch papers and repositories, then build
         env:
-          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN || secrets.ADS_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 build.py
+
       - name: Commit if anything changed
         run: |
           git config user.name "site-refresh-bot"
           git config user.email "site-refresh-bot@users.noreply.github.com"
-          git add index.html data/pubs.json
-          git diff --cached --quiet || git commit -m "Refresh papers from ADS"
+          git add index.html publications.html software.html data/pubs.json data/repos.json data/status.json
+          git diff --cached --quiet || git commit -m "Refresh papers and software"
           git push
+
+      # Problems show up as GitHub issues, so they reach you as notifications.
+      - name: Report problems as issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report () {  # report TITLE BODY  (empty BODY closes the issue)
+            num=$(gh issue list --state open --search "in:title \"$1\"" --json number --jq '.[0].number')
+            if [ -n "$2" ] && [ -z "$num" ]; then
+              gh issue create --title "$1" --body "$2"
+            elif [ -n "$2" ]; then
+              gh issue comment "$num" --body "$2"
+            elif [ -n "$num" ]; then
+              gh issue close "$num" --comment "Fixed: the latest run had no problems."
+            fi
+          }
+          errs=$(python3 -c "import json;print('\n'.join('- '+e for e in json.load(open('data/status.json'))['errors']))")
+          if [ -n "$errs" ]; then
+            body=$(printf 'The weekly website update had problems. The site still shows the last good data.\n\n%s\n\nRun log: %s' "$errs" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          else body=""; fi
+          report "Website update failed" "$body"
+          due=$(python3 -c "import json;print(json.load(open('data/status.json'))['profile_review_due'])")
+          if [ "$due" = "True" ]; then
+            body="Your bio, research descriptions and honors in data/profile.json have not been reviewed for over a year. Read them over, edit anything out of date, then set \"reviewed\" to today's date."
+          else body=""; fi
+          report "Yearly review of website text" "$body"

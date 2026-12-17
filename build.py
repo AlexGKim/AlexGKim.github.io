@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Rebuild index.html from template.html, data/news.json and the paper list.
+"""Build the site: index.html, publications.html and software.html.
 
-Papers come from the NASA ADS API when ADS_TOKEN is set (the GitHub Action
-sets it from a repository secret). Without a token the last saved list in
-data/pubs.json is used, so the site still builds.
+Hand-edited content lives in data/profile.json and data/config.json.
+Papers come from NASA ADS and repositories from GitHub. When a fetch fails,
+the last saved data (data/pubs.json, data/repos.json) is used, so the site
+always builds, and the failure is recorded in data/status.json for the
+workflow to report.
 
 Usage:
-  python3 build.py                 # fetch from ADS if ADS_TOKEN is set
-  python3 build.py --pubs FILE     # use a saved list instead (for testing)
+  python3 build.py                 # fetch (ADS needs ADS_TOKEN or ADS_API_TOKEN)
+  python3 build.py --offline       # use saved data only
+  python3 build.py --pubs FILE     # use a saved paper list (for testing)
 """
 import datetime as dt
 import html
@@ -24,7 +27,10 @@ ADS_URL = "https://api.adsabs.harvard.edu/v1/search/query"
 FIELDS = ("bibcode,title,author,year,pubdate,pub,volume,page,doi,identifier,"
           "doctype,author_count,citation_count,orcid_pub,orcid_user,orcid_other")
 DOCTYPES = {"article", "eprint"}
+E = html.escape
 
+
+# ---------- data ----------
 
 def load(name, default=None):
     path = os.path.join(DATA, name)
@@ -34,44 +40,55 @@ def load(name, default=None):
         return json.load(f)
 
 
-def fetch_ads(cfg, token):
-    params = {"q": cfg["ads_query"], "fl": FIELDS, "rows": 2000,
-              "sort": "date desc"}
-    req = urllib.request.Request(ADS_URL + "?" + urllib.parse.urlencode(params),
-                                 headers={"Authorization": "Bearer " + token})
+def save(name, obj):
+    with open(os.path.join(DATA, name), "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+
+def get_json(url, headers):
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as r:
-        docs = json.load(r)["response"]["docs"]
+        return json.load(r)
+
+
+def fetch_ads(cfg, token):
+    params = {"q": cfg["ads_query"], "fl": FIELDS, "rows": 2000, "sort": "date desc"}
+    docs = get_json(ADS_URL + "?" + urllib.parse.urlencode(params),
+                    {"Authorization": "Bearer " + token})["response"]["docs"]
     return [d for d in docs if d.get("doctype", "article") in DOCTYPES]
 
 
+def fetch_repos(cfg):
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "site-build"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    url = (f"https://api.github.com/users/{cfg['github_user']}/repos"
+           "?per_page=100&sort=pushed&type=owner")
+    repos = get_json(url, headers)
+    keep = ("name", "description", "html_url", "language", "stargazers_count",
+            "pushed_at", "fork", "archived", "homepage")
+    return [{k: r.get(k) for k in keep} for r in repos]
+
+
+# ---------- papers ----------
+
 def my_position(doc, orcid):
-    """1-based position of the site owner in the author list, or None."""
-    authors = doc.get("author", [])
     for key in ("orcid_pub", "orcid_user", "orcid_other"):
-        for i, o in enumerate(doc.get(key, []) or []):
+        for i, o in enumerate(doc.get(key) or []):
             if o == orcid:
                 return i + 1
-    for i, a in enumerate(authors):
+    for i, a in enumerate(doc.get("author", [])):
         if re.match(r"^Kim,\s*A(lex|\.|\s|$)", a):
             return i + 1
     return None
 
 
 def arxiv_id(doc):
-    for ident in doc.get("identifier", []) or []:
+    for ident in doc.get("identifier") or []:
         m = re.match(r"^arXiv:(\S+)$", ident)
         if m:
             return m.group(1)
-    return None
-
-
-def link(doc):
-    if doc.get("bibcode"):
-        return "https://ui.adsabs.harvard.edu/abs/" + urllib.parse.quote(doc["bibcode"])
-    if doc.get("doi"):
-        return "https://doi.org/" + doc["doi"][0]
-    if arxiv_id(doc):
-        return "https://arxiv.org/abs/" + arxiv_id(doc)
     return None
 
 
@@ -80,128 +97,226 @@ def short_authors(doc, pos):
     n = doc.get("author_count") or len(authors)
     shown = []
     for i, a in enumerate(authors[:3]):
-        last = a.split(",")[0]
-        shown.append(f"<b>{html.escape(last)}</b>" if i + 1 == pos else html.escape(last))
+        last = E(a.split(",")[0])
+        shown.append(f"<b>{last}</b>" if i + 1 == pos else last)
     text = ", ".join(shown)
     if n > 3:
         text += " et al."
         if pos and pos > 3:
-            text += f" (incl. <b>Kim</b>)"
+            text += " (incl. <b>Kim</b>)"
     return text
 
 
 def venue(doc):
     pub = doc.get("pub", "")
-    if pub == "arXiv e-prints" and arxiv_id(doc):
-        return "arXiv:" + arxiv_id(doc)
-    bits = [pub]
-    if doc.get("volume"):
-        bits.append(doc["volume"])
-    if doc.get("page"):
-        bits.append(str(doc["page"][0]))
-    return " ".join(b for b in bits if b)
+    if pub == "arXiv e-prints":
+        return "arXiv preprint"
+    return " ".join(b for b in (pub, doc.get("volume") or "") if b)
 
 
-def paper_li(doc, pos):
-    title = html.escape((doc.get("title") or ["(untitled)"])[0])
-    url = link(doc)
-    t = f'<a href="{html.escape(url)}">{title}</a>' if url else title
-    extra = ""
-    if arxiv_id(doc) and doc.get("pub") != "arXiv e-prints":
-        a = html.escape(arxiv_id(doc))
-        extra = f' · <a href="https://arxiv.org/abs/{a}">arXiv</a>'
-    return (f'<li><span class="pt">{t}</span>'
-            f'<span class="pm">{short_authors(doc, pos)} · {html.escape(venue(doc))}'
-            f' · {html.escape(str(doc.get("year", "")))}{extra}</span></li>')
+def paper_links(doc):
+    out = []
+    if doc.get("bibcode"):
+        out.append(("ADS", "https://ui.adsabs.harvard.edu/abs/" + urllib.parse.quote(doc["bibcode"])))
+    if arxiv_id(doc):
+        out.append(("arXiv", "https://arxiv.org/abs/" + arxiv_id(doc)))
+    if doc.get("doi"):
+        out.append(("DOI", "https://doi.org/" + doc["doi"][0]))
+    return out
 
 
-def render(cfg, docs, news, today):
+def chips(links):
+    return "".join(f'<a class="chip" href="{E(u)}">{E(t)}</a>' for t, u in links)
+
+
+def paper_card(doc, pos):
+    title = E((doc.get("title") or ["(untitled)"])[0])
+    return (f'<article class="card paper"><h3>{title}</h3>'
+            f'<p class="meta">{short_authors(doc, pos)} · {E(venue(doc))}, {E(str(doc.get("year", "")))}</p>'
+            f'<div class="chips">{chips(paper_links(doc))}</div></article>')
+
+
+def paper_row(doc, pos, lead_max):
+    title = E((doc.get("title") or ["(untitled)"])[0])
+    lead = "1" if pos and pos <= lead_max else "0"
+    first = paper_links(doc)
+    t = f'<a href="{E(first[0][1])}">{title}</a>' if first else title
+    return (f'<li data-lead="{lead}"><span class="pt">{t}</span>'
+            f'<span class="meta">{short_authors(doc, pos)} · {E(venue(doc))}'
+            f'{" · " + chips(first[1:]) if len(first) > 1 else ""}</span></li>')
+
+
+# ---------- layout ----------
+
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600'
+         '&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">')
+
+
+def page(p, active, title, main, status):
+    nav = "".join(
+        f'<a href="{href}"{" aria-current=page" if key == active else ""}>{label}</a>'
+        for key, label, href in (("home", "Home", "index.html"),
+                                 ("research", "Research", "index.html#research"),
+                                 ("pubs", "Publications", "publications.html"),
+                                 ("software", "Software", "software.html"),
+                                 ("cv", "CV", p["links"]["CV"])))
+    portrait = (f'<img class="portrait" src="{E(p["portrait"])}" alt="Portrait of {E(p["name"])}">'
+                if p.get("portrait") else
+                '<div class="portrait initials" aria-hidden="true">'
+                + "".join(w[0] for w in p["name"].split() if w[0].isalpha())[::2] + "</div>")
+    links = [("Email", "mailto:" + p["email"])] + list(p["links"].items())
+    side = (f'<aside class="card profile">{portrait}<h1>{E(p["name"])}</h1>'
+            f'<p class="role">{E(p["title"])}<br>{E(p["unit"])}<br>{E(p["institution"])}</p>'
+            f'<nav class="icons" aria-label="Profiles">{"".join(f"<a href={chr(34)}{E(u)}{chr(34)}>{E(t)}</a>" for t, u in links)}</nav>'
+            + "".join(f'<h2 class="label">{lab}</h2><ul class="facts">{"".join(f"<li>{E(x)}</li>" for x in p[key])}</ul>'
+                      for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors")))
+            + "</aside>")
+    updated = status.get("pubs_updated")
+    foot = (f"Publications updated {E(updated)} from NASA ADS" if updated
+            else "Publications from NASA ADS")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(title)}</title>
+<meta name="description" content="{E(p['name'])}, {E(p['title'])}, {E(p['institution'])}">
+{FONTS}
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html">{E(p['name'])}</a>
+<nav class="menu">{nav}</nav>
+</div></header>
+<div class="wrap layout">
+{side}
+<main>
+{main}
+</main>
+</div>
+<footer class="foot">{foot}</footer>
+</body>
+</html>
+"""
+
+
+# ---------- pages ----------
+
+def build(p, cfg, docs, repos, status, today):
     orcid = cfg["orcid"]
-    excl = set(cfg.get("exclude_bibcodes", []))
-    pins = set(cfg.get("pinned_bibcodes", []))
-    min_year = today.year - cfg.get("years_shown", 6) + 1
     lead_max = cfg.get("lead_author_max_position", 3)
+    excl = set(cfg.get("exclude_bibcodes", []))
+    rows = [(d, my_position(d, orcid)) for d in docs if d.get("bibcode") not in excl]
+    by_bib = {d.get("bibcode"): (d, pos) for d, pos in rows}
 
-    rows = []
-    for d in docs:
-        if d.get("bibcode") in excl:
-            continue
-        rows.append((d, my_position(d, orcid)))
+    featured = [by_bib[b] for b in cfg.get("featured_bibcodes", []) if b in by_bib]
+    if not featured:  # until papers are picked, show the newest lead-author ones
+        featured = [(d, pos) for d, pos in rows if pos and pos <= lead_max][:3]
 
-    lead = [(d, p) for d, p in rows
-            if d.get("bibcode") in pins or
-            (p and p <= lead_max and int(d.get("year", 0)) >= min_year)]
+    research = ""
+    for t in p["research"]:
+        picked = [by_bib[b] for b in t.get("papers", []) if b in by_bib]
+        plist = "".join(
+            f'<li><a href="{E(paper_links(d)[0][1])}">{E((d.get("title") or [""])[0])}</a></li>'
+            for d, _ in picked if paper_links(d))
+        research += (f'<article class="card theme"><span class="bar-accent"></span>'
+                     f'<h3>{E(t["name"])}</h3><p>{E(t["blurb"])}</p>'
+                     + (f'<ul class="mini">{plist}</ul>' if plist else "") + "</article>")
+
+    home = (f'<section><h2>About</h2>{"".join(f"<p>{E(x)}</p>" for x in p["bio"])}</section>'
+            f'<section id="research"><h2>Research</h2><div class="grid">{research}</div></section>'
+            f'<section><h2>Featured publications</h2><div class="stack">'
+            + ("".join(paper_card(d, pos) for d, pos in featured)
+               or '<p>The paper list fills in after the first ADS update.</p>')
+            + '</div><p class="more"><a href="publications.html">See all publications</a></p></section>')
+
     by_year = {}
-    for d, p in rows:
-        y = int(d.get("year", 0))
-        if y >= min_year:
-            by_year.setdefault(y, []).append((d, p))
-
-    lead_html = "\n".join(paper_li(d, p) for d, p in lead) or (
-        '<li>My papers are listed on <a href="https://ui.adsabs.harvard.edu/search/'
-        'q=orcid%3A' + orcid + '&amp;sort=date%20desc">NASA ADS</a>.</li>')
-    years_html = "\n".join(
-        f'<details{" open" if i == 0 else ""}><summary>{y} '
-        f'<span class="n">{len(v)} paper{"s" if len(v) != 1 else ""}</span></summary>'
-        f'<ul class="pubs">{"".join(paper_li(d, p) for d, p in v)}</ul></details>'
+    for d, pos in rows:
+        by_year.setdefault(str(d.get("year", "")), []).append((d, pos))
+    n_lead = sum(1 for _, pos in rows if pos and pos <= lead_max)
+    years = "".join(
+        f'<details class="year"{" open" if i < 2 else ""}><summary>{E(y)} <span>{len(v)}</span></summary>'
+        f'<ol class="plist">{"".join(paper_row(d, pos, lead_max) for d, pos in v)}</ol></details>'
         for i, (y, v) in enumerate(sorted(by_year.items(), reverse=True)))
+    pubs = (f'<section><h2>Publications</h2>'
+            f'<p class="lede">{len(rows)} papers, {n_lead} as one of the first {lead_max} authors. '
+            f'Updated weekly from <a href="{E(p["links"]["ADS"])}">NASA ADS</a>.</p>'
+            f'<label class="toggle"><input type="checkbox" id="leadonly"> Lead-author papers only</label>'
+            f'<div id="years">{years or "<p>The paper list fills in after the first ADS update.</p>"}</div>'
+            '<script>document.getElementById("leadonly").addEventListener("change",function(e){'
+            'document.getElementById("years").classList.toggle("leadonly",e.target.checked)})</script>'
+            '</section>')
 
-    # News: hand-written items plus, optionally, new lead-author papers.
-    items = list(news)
-    if cfg.get("auto_news_for_lead_papers"):
-        seen = " ".join(n.get("link", "") for n in items)
-        cutoff = today - dt.timedelta(days=365)
-        for d, p in lead:
-            date = (d.get("pubdate") or "")[:7] + "-01"
-            try:
-                when = dt.date.fromisoformat(date)
-            except ValueError:
-                continue
-            a = arxiv_id(d) or ""
-            if when < cutoff or (a and a in seen):
-                continue
-            items.append({"date": when.isoformat(),
-                          "text": "New paper: " + (d.get("title") or [""])[0],
-                          "link": link(d) or ""})
-    items.sort(key=lambda n: n["date"], reverse=True)
-    news_html = "\n".join(
-        f'<li><time>{html.escape(dt.date.fromisoformat(n["date"]).strftime("%b %Y"))}</time>'
-        f'<span>{html.escape(n["text"])}'
-        + (f' <a href="{html.escape(n["link"])}">Read</a>' if n.get("link") else "")
-        + "</span></li>" for n in items[:8])
+    hidden = set(cfg.get("software_hidden_repos", []))
+    shown = [r for r in repos if not r.get("fork") and not r.get("archived") and r["name"] not in hidden]
+    soft = "".join(
+        f'<article class="card repo"><h3><a href="{E(r["html_url"])}">{E(r["name"])}</a></h3>'
+        f'<p>{E(r.get("description") or "")}</p>'
+        f'<p class="meta">{E(r.get("language") or "")}'
+        f'{" · ★ " + str(r["stargazers_count"]) if r.get("stargazers_count") else ""}'
+        f' · updated {E(r["pushed_at"][:10])}</p></article>' for r in shown)
+    software = (f'<section><h2>Software</h2><p class="lede">Public repositories on '
+                f'<a href="{E(p["links"]["GitHub"])}">GitHub</a>, most recently active first.</p>'
+                f'<div class="grid">{soft or "<p>The list fills in after the first GitHub update.</p>"}</div></section>')
 
-    return {"LEAD": lead_html, "YEARS": years_html, "NEWS": news_html,
-            "UPDATED": today.strftime("%B %-d, %Y"),
-            "COUNT": str(sum(len(v) for v in by_year.values())),
-            "COUNTLINE": (f"{sum(len(v) for v in by_year.values())} papers, including collaboration papers. "
-                          if by_year else ""),
-            "SINCE": str(min_year)}
+    out = {"index.html": page(p, "home", p["name"], home, status),
+           "publications.html": page(p, "pubs", "Publications · " + p["name"], pubs, status),
+           "software.html": page(p, "software", "Software · " + p["name"], software, status)}
+    for name, text in out.items():
+        with open(os.path.join(HERE, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    return len(rows), len(shown)
 
 
 def main():
-    cfg = load("config.json")
-    news = load("news.json", [])
+    p, cfg = load("profile.json"), load("config.json")
+    status = load("status.json", {})
     today = dt.date.today()
+    offline = "--offline" in sys.argv or "--pubs" in sys.argv
+    errors = []
+
+    token = os.environ.get("ADS_TOKEN") or os.environ.get("ADS_API_TOKEN")
     if "--pubs" in sys.argv:
         with open(sys.argv[sys.argv.index("--pubs") + 1], encoding="utf-8") as f:
             docs = json.load(f)
-    elif os.environ.get("ADS_TOKEN"):
-        docs = fetch_ads(cfg, os.environ["ADS_TOKEN"])
-        with open(os.path.join(DATA, "pubs.json"), "w", encoding="utf-8") as f:
-            json.dump(docs, f, indent=1, ensure_ascii=False)
+    elif token and not offline:
+        try:
+            docs = fetch_ads(cfg, token)
+            save("pubs.json", docs)
+            status["pubs_updated"] = today.strftime("%B %-d, %Y")
+        except Exception as e:  # keep the last good list
+            errors.append(f"ADS fetch failed: {e}")
+            docs = load("pubs.json", [])
     else:
+        if not offline:
+            errors.append("No ADS token: add the ADS_TOKEN repository secret.")
         docs = load("pubs.json", [])
-    parts = render(cfg, docs, news, today)
-    parts["DRAFT"] = ('<p class="draft">Draft for review. The paper list below is a sample '
-                      'taken from your April 2026 biosketch and arXiv; the live site fills '
-                      'it in from NASA ADS.</p>') if "--pubs" in sys.argv else ""
-    with open(os.path.join(HERE, "template.html"), encoding="utf-8") as f:
-        page = f.read()
-    for k, v in parts.items():
-        page = page.replace("{{" + k + "}}", v)
-    with open(os.path.join(HERE, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page)
-    print(f"Built index.html with {parts['COUNT']} papers since {parts['SINCE']}.")
+
+    repos = load("repos.json", [])
+    if not offline:
+        try:
+            repos = fetch_repos(cfg)
+            save("repos.json", repos)
+        except Exception as e:
+            errors.append(f"GitHub fetch failed: {e}")
+
+    # Hand-written text older than a year gets flagged for review.
+    reviewed = dt.date.fromisoformat(p.get("reviewed", "2000-01-01"))
+    stale = (today - reviewed).days > 365
+
+    n_papers, n_repos = build(p, cfg, docs, repos, status, today)
+    if not offline:
+        status["errors"] = errors
+        status["profile_review_due"] = stale
+        save("status.json", status)
+    print(f"Built 3 pages: {n_papers} papers, {n_repos} repositories.")
+    for e in errors:
+        print("WARNING:", e)
+    if stale:
+        print("WARNING: data/profile.json was last reviewed", reviewed)
 
 
 if __name__ == "__main__":
