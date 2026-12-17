@@ -1,0 +1,212 @@
+[
+ {
+  "title": [
+   "Validating the Angular Sizes of Red Clump Stars with Intensity Interferometry"
+  ],
+  "author": [
+   "Kim, Alex G.",
+   "Kaiser, Robin"
+  ],
+  "year": "2026",
+  "pubdate": "2026-02-00",
+  "pub": "Publications of the Astronomical Society of the Pacific",
+  "identifier": [
+   "arXiv:2602.02870"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "The DESI DR1 Peculiar Velocity Survey: The Tully-Fisher Distance Catalog"
+  ],
+  "author": [
+   "Douglass, K.",
+   "BenZvi, S.",
+   "Kim, A. G."
+  ],
+  "author_count": 4,
+  "year": "2025",
+  "pubdate": "2025-12-00",
+  "pub": "arXiv e-prints",
+  "identifier": [
+   "arXiv:2512.03227"
+  ],
+  "doctype": "eprint"
+ },
+ {
+  "title": [
+   "The DESI DR1 Peculiar Velocity Survey: global zero-point and H0 constraints"
+  ],
+  "author": [
+   "Carr, A.",
+   "Howlett, C.",
+   "Amsellem, A. J."
+  ],
+  "author_count": 30,
+  "orcid_pub": [
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "-",
+   "0000-0001-6315-8743"
+  ],
+  "year": "2025",
+  "pubdate": "2025-12-00",
+  "pub": "arXiv e-prints",
+  "identifier": [
+   "arXiv:2512.03232"
+  ],
+  "doctype": "eprint"
+ },
+ {
+  "title": [
+   "Generalized framework for likelihood-based field-level inference of growth rate from velocity and density fields"
+  ],
+  "author": [
+   "Ravoux, C.",
+   "Carreres, B.",
+   "Rosselli, D.",
+   "Bautista, J.",
+   "Carr, A.",
+   "Dumerchat, T.",
+   "Kim, A.",
+   "Parkinson, D.",
+   "Racine, B.",
+   "Fouchez, D.",
+   "Feinstein, F."
+  ],
+  "year": "2025",
+  "pubdate": "2025-06-00",
+  "pub": "Astronomy & Astrophysics",
+  "volume": "698",
+  "page": [
+   "A273"
+  ],
+  "doi": [
+   "10.1051/0004-6361/202554319"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "An Agnostic Approach to Building Empirical Type Ia Supernova Light Curves: Evidence for Intrinsic Chromatic Flux Variation Using Nearby Supernova Factory Data"
+  ],
+  "author": [
+   "Hand, J.",
+   "Kim, A.",
+   "Aldering, G."
+  ],
+  "author_count": 38,
+  "year": "2025",
+  "pubdate": "2025-03-00",
+  "pub": "The Astrophysical Journal",
+  "volume": "982",
+  "page": [
+   "110"
+  ],
+  "doi": [
+   "10.3847/1538-4357/ad9f32"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "Fast and efficient identification of anomalous galaxy spectra with neural density estimation"
+  ],
+  "author": [
+   "Bohm, V.",
+   "Kim, A. G.",
+   "Juneau, S."
+  ],
+  "year": "2023",
+  "pubdate": "2023-12-00",
+  "pub": "Monthly Notices of the Royal Astronomical Society",
+  "volume": "526",
+  "page": [
+   "3072"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "Probing the consistency of cosmological contours for supernova cosmology"
+  ],
+  "author": [
+   "Armstrong, P.",
+   "Qu, H.",
+   "Brout, D.",
+   "Davis, T.",
+   "Kessler, R.",
+   "Kim, A.",
+   "Lidman, C.",
+   "Sako, M.",
+   "Tucker, B."
+  ],
+  "year": "2023",
+  "pubdate": "2023-07-00",
+  "pub": "Publications of the Astronomical Society of Australia",
+  "volume": "40",
+  "doi": [
+   "10.1017/pasa.2023.40"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "Characterizing the Sample Selection for Supernova Cosmology"
+  ],
+  "author": [
+   "Kim, A."
+  ],
+  "year": "2021",
+  "pubdate": "2021-02-00",
+  "pub": "The Open Journal of Astrophysics",
+  "volume": "4",
+  "doi": [
+   "10.21105/astro.2007.11100"
+  ],
+  "doctype": "article"
+ },
+ {
+  "title": [
+   "Probing gravity and growth of structure with gravitational waves and galaxies' peculiar velocity"
+  ],
+  "author": [
+   "Palmese, A.",
+   "Kim, A. G."
+  ],
+  "year": "2021",
+  "pubdate": "2021-05-00",
+  "pub": "Physical Review D",
+  "volume": "103",
+  "page": [
+   "103507"
+  ],
+  "doctype": "article"
+ }
+]

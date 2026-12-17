@@ -1,0 +1,9 @@
+{
+  "orcid": "0000-0001-6315-8743",
+  "ads_query": "orcid:0000-0001-6315-8743 OR author:\"Kim, Alex G.\" OR author:\"Kim, Alex Guyoon\"",
+  "years_shown": 6,
+  "lead_author_max_position": 3,
+  "exclude_bibcodes": [],
+  "pinned_bibcodes": [],
+  "auto_news_for_lead_papers": true
+}

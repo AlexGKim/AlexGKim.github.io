@@ -1,0 +1,31 @@
+name: Refresh papers and rebuild site
+
+on:
+  schedule:
+    - cron: "17 13 * * 1"   # every Monday, 5:17 AM Pacific
+  workflow_dispatch:         # "Run workflow" button for an update on demand
+  push:
+    paths: ["data/**", "template.html", "build.py"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build from ADS
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: python3 build.py
+      - name: Commit if anything changed
+        run: |
+          git config user.name "site-refresh-bot"
+          git config user.email "site-refresh-bot@users.noreply.github.com"
+          git add index.html data/pubs.json
+          git diff --cached --quiet || git commit -m "Refresh papers from ADS"
+          git push
