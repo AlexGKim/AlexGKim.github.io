@@ -173,6 +173,8 @@ def render(cfg, docs, news, today):
     return {"LEAD": lead_html, "YEARS": years_html, "NEWS": news_html,
             "UPDATED": today.strftime("%B %-d, %Y"),
             "COUNT": str(sum(len(v) for v in by_year.values())),
+            "COUNTLINE": (f"{sum(len(v) for v in by_year.values())} papers, including collaboration papers. "
+                          if by_year else ""),
             "SINCE": str(min_year)}
 
 
