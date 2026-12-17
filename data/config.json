@@ -1,6 +1,6 @@
 {
  "orcid": "0000-0001-6315-8743",
- "ads_query": "orcid:0000-0001-6315-8743 OR author:\"Kim, Alex G.\" OR author:\"Kim, Alex Guyoon\"",
+ "ads_query": "(orcid:0000-0001-6315-8743 OR author:\"Kim, Alex G.\" OR author:\"Kim, Alex Guyoon\") year:1993- collection:(astronomy OR physics)",
  "years_shown": 6,
  "lead_author_max_position": 3,
  "exclude_bibcodes": [],

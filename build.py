@@ -250,8 +250,8 @@ def build(p, cfg, docs, repos, status, today):
             'document.getElementById("years").classList.toggle("leadonly",e.target.checked)})</script>'
             '</section>')
 
-    hidden = set(cfg.get("software_hidden_repos", []))
-    shown = [r for r in repos if not r.get("fork") and not r.get("archived") and r["name"] not in hidden]
+    hidden = {h.lower() for h in cfg.get("software_hidden_repos", [])}
+    shown = [r for r in repos if not r.get("fork") and not r.get("archived") and r["name"].lower() not in hidden]
     soft = "".join(
         f'<article class="card repo"><h3><a href="{E(r["html_url"])}">{E(r["name"])}</a></h3>'
         f'<p>{E(r.get("description") or "")}</p>'
