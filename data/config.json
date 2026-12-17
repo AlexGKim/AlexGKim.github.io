@@ -3,8 +3,17 @@
  "ads_query": "(orcid:0000-0001-6315-8743 OR author:\"Kim, Alex G.\" OR author:\"Kim, Alex Guyoon\") year:1993- collection:(astronomy OR physics)",
  "years_shown": 6,
  "lead_author_max_position": 3,
- "exclude_bibcodes": [],
- "featured_bibcodes": [],
+ "exclude_bibcodes": [
+  "2006Ge&Ae..46..517K"
+ ],
+ "featured_bibcodes": [
+  "2025arXiv251203227D",
+  "2020PhRvD.101b3516K",
+  "1999ApJ...517..565P",
+  "2026PASP..138d4202K",
+  "2025PhRvD.111h3047K",
+  "2026PhRvD.114j6010K"
+ ],
  "github_user": "AlexGKim",
  "software_hidden_repos": [
   "alexgkim.github.io",
