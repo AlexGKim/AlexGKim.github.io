@@ -233,7 +233,15 @@ def build(p, cfg, docs, repos, status, today):
     lead_max = cfg.get("lead_author_max_position", 3)
     excl = set(cfg.get("exclude_bibcodes", []))
     rows = [(d, my_position(d, orcid)) for d in docs if d.get("bibcode") not in excl]
-    by_bib = {d.get("bibcode"): (d, pos) for d, pos in rows}
+    # Featured and theme papers can be named by bibcode, arXiv id or DOI. An
+    # arXiv id keeps matching after ADS merges the preprint into its journal
+    # record, when the bibcode changes.
+    by_bib = {}
+    for d, pos in rows:
+        for key in [d.get("bibcode")] + list(d.get("identifier") or []) + list(d.get("doi") or []):
+            if key:
+                by_bib.setdefault(key, (d, pos))
+                by_bib.setdefault(re.sub(r"^arXiv:", "", key), (d, pos))
 
     featured = [by_bib[b] for b in cfg.get("featured_bibcodes", []) if b in by_bib]
     if not featured:  # until papers are picked, show the newest lead-author ones

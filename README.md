@@ -16,7 +16,9 @@ commits them.
 - `data/profile.json`: bio, positions, education, honors, research themes,
   portrait. After reading it over, set `"reviewed"` to today's date.
 - `data/config.json`:
-  - `featured_bibcodes`: ADS bibcodes of papers to feature on Home. Until you
+  - `featured_bibcodes`: papers to feature on Home, as ADS bibcodes or arXiv ids
+    (`arXiv:2512.03227`). Use the arXiv id for preprints: it keeps working
+    after the journal version appears. Until you
     pick some, the three newest lead-author papers are shown.
   - `exclude_bibcodes`: papers ADS wrongly matched to you.
   - `software_hidden_repos`: repositories to leave off the Software page.
