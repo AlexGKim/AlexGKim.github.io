@@ -1,5 +1,7 @@
 {
  "pubs_updated": "December 17, 2026",
- "errors": [],
+ "errors": [
+  "ADS fetch failed: HTTP Error 429: Too Many Requests"
+ ],
  "profile_review_due": false
 }
