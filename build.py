@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 ADS_URL = "https://api.adsabs.harvard.edu/v1/search/query"
 FIELDS = ("bibcode,title,author,year,pubdate,pub,volume,page,doi,identifier,"
-          "doctype,author_count,citation_count,orcid_pub,orcid_user,orcid_other")
+          "doctype,author_count,citation_count,orcid_pub,orcid_user,orcid_other,database")
 DOCTYPES = {"article", "eprint"}
 E = html.escape
 
@@ -56,7 +56,14 @@ def fetch_ads(cfg, token):
     params = {"q": cfg["ads_query"], "fl": FIELDS, "rows": 2000, "sort": "date desc"}
     docs = get_json(ADS_URL + "?" + urllib.parse.urlencode(params),
                     {"Authorization": "Bearer " + token})["response"]["docs"]
-    return [d for d in docs if d.get("doctype", "article") in DOCTYPES]
+    # Name matches outside astronomy are mostly other A. Kims; ORCID-claimed
+    # papers are kept whatever their database.
+    return [d for d in docs if d.get("doctype", "article") in DOCTYPES
+            and (has_orcid(d, cfg["orcid"]) or "astronomy" in (d.get("database") or []))]
+
+
+def has_orcid(doc, orcid):
+    return any(orcid in (doc.get(k) or []) for k in ("orcid_pub", "orcid_user", "orcid_other"))
 
 
 def fetch_repos(cfg):
@@ -79,7 +86,7 @@ def my_position(doc, orcid):
             if o == orcid:
                 return i + 1
     for i, a in enumerate(doc.get("author", [])):
-        if re.match(r"^Kim,\s*A(lex|\.|\s|$)", a):
+        if re.match(r"^Kim,\s*(Alex|A\.\s*G\.)", a):
             return i + 1
     return None
 
@@ -90,6 +97,22 @@ def arxiv_id(doc):
         if m:
             return m.group(1)
     return None
+
+
+def title_html(doc):
+    """ADS titles carry markup: keep sub/sup/i, flatten MathML, drop the rest."""
+    t = (doc.get("title") or ["(untitled)"])[0]
+    t = re.sub(r"<mml:math.*?</mml:math>",
+               lambda m: re.sub(r"<[^>]+>", "", m.group(0)), t, flags=re.S | re.I)
+    keep = {}
+    def stash(m):
+        keep[f"\x00{len(keep)}\x00"] = "<" + m.group(1).lower() + ">"
+        return list(keep)[-1]
+    t = re.sub(r"<(/?(?:sub|sup|i))>", stash, t, flags=re.I)
+    t = E(re.sub(r"<[^>]+>", "", t))
+    for k, v in keep.items():
+        t = t.replace(k, v)
+    return t
 
 
 def short_authors(doc, pos):
@@ -130,14 +153,14 @@ def chips(links):
 
 
 def paper_card(doc, pos):
-    title = E((doc.get("title") or ["(untitled)"])[0])
+    title = title_html(doc)
     return (f'<article class="card paper"><h3>{title}</h3>'
             f'<p class="meta">{short_authors(doc, pos)} · {E(venue(doc))}, {E(str(doc.get("year", "")))}</p>'
             f'<div class="chips">{chips(paper_links(doc))}</div></article>')
 
 
 def paper_row(doc, pos, lead_max):
-    title = E((doc.get("title") or ["(untitled)"])[0])
+    title = title_html(doc)
     lead = "1" if pos and pos <= lead_max else "0"
     first = paper_links(doc)
     t = f'<a href="{E(first[0][1])}">{title}</a>' if first else title
@@ -220,7 +243,7 @@ def build(p, cfg, docs, repos, status, today):
     for t in p["research"]:
         picked = [by_bib[b] for b in t.get("papers", []) if b in by_bib]
         plist = "".join(
-            f'<li><a href="{E(paper_links(d)[0][1])}">{E((d.get("title") or [""])[0])}</a></li>'
+            f'<li><a href="{E(paper_links(d)[0][1])}">{title_html(d)}</a></li>'
             for d, _ in picked if paper_links(d))
         research += (f'<article class="card theme"><span class="bar-accent"></span>'
                      f'<h3>{E(t["name"])}</h3><p>{E(t["blurb"])}</p>'
