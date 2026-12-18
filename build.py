@@ -30,6 +30,12 @@ DOCTYPES = {"article", "eprint"}
 E = html.escape
 
 
+def md_links(text):
+    """Escape text, then turn [label](https://url) into links."""
+    return re.sub(r"\[([^\]]+)\]\((https://[^\s)]+)\)",
+                  lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', E(text))
+
+
 # ---------- data ----------
 
 def load(name, default=None):
@@ -332,7 +338,7 @@ def build(p, cfg, docs, repos, status, today):
             + '</ul></div></section>'
             f'<section id="about" class="section about"><div class="wrap split">'
             f'<div><h2>About</h2>{about_pic}</div><div>'
-            + "".join(f'<p class="bio">{E(x)}</p>' for x in p["bio"])
+            + "".join(f'<p class="bio">{md_links(x)}</p>' for x in p["bio"])
             + f'<div class="facts-grid">{facts}</div>'
             f'<a class="text-link" href="{E(cv)}">Curriculum vitae (PDF)</a></div></div></section>')
 
