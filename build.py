@@ -152,13 +152,6 @@ def chips(links):
     return "".join(f'<a class="chip" href="{E(u)}">{E(t)}</a>' for t, u in links)
 
 
-def paper_card(doc, pos):
-    title = title_html(doc)
-    return (f'<article class="card paper"><h3>{title}</h3>'
-            f'<p class="meta">{short_authors(doc, pos)} · {E(venue(doc))}, {E(str(doc.get("year", "")))}</p>'
-            f'<div class="chips">{chips(paper_links(doc))}</div></article>')
-
-
 def paper_row(doc, pos, lead_max):
     title = title_html(doc)
     lead = "1" if pos and pos <= lead_max else "0"
@@ -171,59 +164,98 @@ def paper_row(doc, pos, lead_max):
 
 # ---------- layout ----------
 
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
-         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600'
-         '&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">')
+def portrait_img(p, cls):
+    if not p.get("portrait"):
+        return ""
+    return f'<img class="{cls}" src="{E(p["portrait"])}" alt="Portrait of {E(p["name"])}">'
 
 
-def page(p, active, title, main, status):
+def hero_figure(p):
+    """The framed picture in the home hero: the configured image, else the portrait."""
+    img = p.get("hero", {}).get("image")
+    if img:
+        pic = (f'<img src="{E(img["src"])}" alt="{E(img.get("alt", ""))}" fetchpriority="high">')
+        if img.get("href"):
+            pic = f'<a class="photo" href="{E(img["href"])}">{pic}</a>'
+        else:
+            pic = f'<div class="photo">{pic}</div>'
+        cap = (f'<figcaption><div class="photo-label"><span>{E(img.get("name", ""))}</span>'
+               f'<span>{E(img.get("source", ""))}</span></div>'
+               + (f'<div class="photo-credit">{E(img["credit"])}</div>' if img.get("credit") else "")
+               + "</figcaption>")
+        return f'<figure class="hero-figure">{pic}{cap}</figure>'
+    if p.get("portrait"):
+        return f'<figure class="hero-figure"><div class="photo portrait-photo">{portrait_img(p, "")}</div></figure>'
+    return ""
+
+
+def page(p, active, title, main, status, hero):
     nav = "".join(
         f'<a href="{href}"{" aria-current=page" if key == active else ""}>{label}</a>'
-        for key, label, href in (("home", "Home", "index.html"),
-                                 ("research", "Research", "index.html#research"),
+        for key, label, href in (("research", "Research", "index.html#research"),
                                  ("pubs", "Publications", "publications.html"),
                                  ("software", "Software", "software.html"),
-                                 ("cv", "CV", p["links"]["CV"])))
-    portrait = (f'<img class="portrait" src="{E(p["portrait"])}" alt="Portrait of {E(p["name"])}">'
-                if p.get("portrait") else
-                '<div class="portrait initials" aria-hidden="true">'
-                + "".join(w[0] for w in p["name"].split() if w[0].isalpha())[::2] + "</div>")
-    links = [("Email", "mailto:" + p["email"])] + list(p["links"].items())
-    side = (f'<aside class="card profile">{portrait}<h1>{E(p["name"])}</h1>'
-            f'<p class="role">{E(p["title"])}<br>{E(p["unit"])}<br>{E(p["institution"])}</p>'
-            f'<nav class="icons" aria-label="Profiles">{"".join(f"<a href={chr(34)}{E(u)}{chr(34)}>{E(t)}</a>" for t, u in links)}</nav>'
-            + "".join(f'<h2 class="label">{lab}</h2><ul class="facts">{"".join(f"<li>{E(x)}</li>" for x in p[key])}</ul>'
-                      for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors")))
-            + "</aside>")
+                                 ("about", "About", "index.html#about")))
+    initials = "".join(w[0] for w in p["name"].split() if w[0].isalpha())
+    initials = initials[0] + initials[-1] if len(initials) > 1 else initials
+    links = [(p["email"], "mailto:" + p["email"])] + [
+        (t, u) for t, u in p["links"].items()]
     updated = status.get("pubs_updated")
-    foot = (f"Publications updated {E(updated)} from NASA ADS" if updated
-            else "Publications from NASA ADS")
+    stamp = (f"Publications updated {E(updated)} from NASA ADS" if updated
+             else "Publications from NASA ADS")
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151f">
 <title>{E(title)}</title>
 <meta name="description" content="{E(p['name'])}, {E(p['title'])}, {E(p['institution'])}">
-{FONTS}
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<header class="top"><div class="wrap bar">
-<a class="brand" href="index.html">{E(p['name'])}</a>
-<nav class="menu">{nav}</nav>
-</div></header>
-<div class="wrap layout">
-{side}
-<main>
-{main}
-</main>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header" id="top">
+<div class="wrap header-inner">
+<a class="wordmark" href="index.html"><span class="monogram" aria-hidden="true">{E(initials)}</span> {E(p['name'])}</a>
+<nav aria-label="Main navigation">{nav}<a class="nav-contact" href="#contact">Contact</a></nav>
 </div>
-<footer class="foot">{foot}</footer>
+</header>
+<main id="main">
+{hero}
+{main}
+<section id="contact" class="section contact">
+<div class="wrap split">
+<h2>Get in touch</h2>
+<div class="contact-links">{"".join(f'<a href="{E(u)}">{E(t)}</a>' for t, u in links)}</div>
+</div>
+</section>
+</main>
+<footer>
+<div class="wrap footer-inner"><span>{E(p['name'])} · {stamp}</span><a href="#top">Back to top</a></div>
+</footer>
 </body>
 </html>
 """
+
+
+def page_hero(eyebrow, heading, lede_html):
+    return (f'<section class="hero page-hero"><div class="wrap">'
+            f'<p class="eyebrow">{eyebrow}</p><h1>{E(heading)}</h1>'
+            f'<p class="hero-description">{lede_html}</p></div></section>')
+
+
+def year_list(rows):
+    """Rows of the mockup's paper list: year, linked title, authors and venue."""
+    out = []
+    for d, pos in rows:
+        links = paper_links(d)
+        t = title_html(d)
+        t = f'<a href="{E(links[0][1])}">{t}</a>' if links else t
+        out.append(f'<li><span class="year">{E(str(d.get("year", "")))}</span><div>'
+                   f'<h3>{t}</h3><p>{short_authors(d, pos)} · {E(venue(d))}</p>'
+                   f'<div class="chips">{chips(links)}</div></div></li>')
+    return "".join(out)
 
 
 # ---------- pages ----------
@@ -256,56 +288,90 @@ def build(p, cfg, docs, repos, status, today):
     featured = [by_bib[b] for b in cfg.get("featured_bibcodes", []) if b in by_bib]
     if not featured:  # until papers are picked, show the newest lead-author ones
         featured = [(d, pos) for d, pos in rows if pos and pos <= lead_max][:3]
+    n_lead = sum(1 for _, pos in rows if pos and pos <= lead_max)
+
+    h = p.get("hero", {})
+    cv = p["links"]["CV"]
+    hero = (f'<section class="hero" aria-labelledby="intro-title"><div class="wrap hero-inner">'
+            f'<div class="hero-copy">'
+            f'<p class="eyebrow">{" <span aria-hidden=true>/</span> ".join(E(x) for x in h.get("eyebrow", [p["title"]]))}</p>'
+            f'<h1 id="intro-title">{E(p["name"])}</h1>'
+            + (f'<p class="hero-lede">{E(h["lede"])}</p>' if h.get("lede") else "")
+            + (f'<p class="hero-description">{E(h["summary"])}</p>' if h.get("summary") else "")
+            + f'<div class="actions"><a class="button primary" href="#research">Explore my research</a>'
+              f'<a class="button secondary" href="{E(cv)}">View CV <span class="filetype">PDF</span></a></div>'
+              f'</div>{hero_figure(p)}</div></section>')
 
     research = ""
-    for t in p["research"]:
+    for i, t in enumerate(p["research"], 1):
         picked = [by_bib[b] for b in t.get("papers", []) if b in by_bib]
         plist = "".join(
             f'<li><a href="{E(paper_links(d)[0][1])}">{title_html(d)}</a></li>'
             for d, _ in picked if paper_links(d))
-        research += (f'<article class="card theme"><span class="bar-accent"></span>'
+        research += (f'<article><p class="eyebrow">{i:02d}</p>'
                      f'<h3>{E(t["name"])}</h3><p>{E(t["blurb"])}</p>'
                      + (f'<ul class="mini">{plist}</ul>' if plist else "") + "</article>")
+    intro = p.get("research_intro", "")
 
-    home = (f'<section><h2>About</h2>{"".join(f"<p>{E(x)}</p>" for x in p["bio"])}</section>'
-            f'<section id="research"><h2>Research</h2><div class="grid">{research}</div></section>'
-            f'<section><h2>Featured publications</h2><div class="stack">'
-            + ("".join(paper_card(d, pos) for d, pos in featured)
-               or '<p>The paper list fills in after the first ADS update.</p>')
-            + '</div><p class="more"><a href="publications.html">See all publications</a></p></section>')
+    facts = "".join(
+        f'<div><h3 class="label">{lab}</h3><ul class="facts">{"".join(f"<li>{E(x)}</li>" for x in p[key])}</ul></div>'
+        for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors"))
+        if p.get(key))
+    # The portrait sits by the About text when the hero shows another picture.
+    about_pic = portrait_img(p, "about-portrait") if h.get("image") else ""
+
+    home = (f'<section id="research" class="section research"><div class="wrap">'
+            f'<div class="section-heading"><h2>Research</h2>'
+            + (f'<p>{E(intro)}</p>' if intro else "<p></p>")
+            + f'</div><div class="research-grid">{research}</div></div></section>'
+            f'<section id="publications" class="section papers"><div class="wrap split">'
+            f'<div><h2>Selected publications</h2>'
+            f'<a class="text-link" href="publications.html">All {len(rows)} publications, updated weekly from NASA ADS</a></div>'
+            f'<ul class="paper-list">'
+            + (year_list(featured) or '<li><div><p>The paper list fills in after the first ADS update.</p></div></li>')
+            + '</ul></div></section>'
+            f'<section id="about" class="section about"><div class="wrap split">'
+            f'<div><h2>About</h2>{about_pic}</div><div>'
+            + "".join(f'<p class="bio">{E(x)}</p>' for x in p["bio"])
+            + f'<div class="facts-grid">{facts}</div>'
+            f'<a class="text-link" href="{E(cv)}">Curriculum vitae (PDF)</a></div></div></section>')
 
     by_year = {}
     for d, pos in rows:
         by_year.setdefault(str(d.get("year", "")), []).append((d, pos))
-    n_lead = sum(1 for _, pos in rows if pos and pos <= lead_max)
     years = "".join(
         f'<details class="year"{" open" if i < 2 else ""}><summary>{E(y)} <span>{len(v)}</span></summary>'
         f'<ol class="plist">{"".join(paper_row(d, pos, lead_max) for d, pos in v)}</ol></details>'
         for i, (y, v) in enumerate(sorted(by_year.items(), reverse=True)))
-    pubs = (f'<section><h2>Publications</h2>'
-            f'<p class="lede">{len(rows)} papers, {n_lead} as one of the first {lead_max} authors. '
-            f'Updated weekly from <a href="{E(p["links"]["ADS"])}">NASA ADS</a>.</p>'
-            f'<label class="toggle"><input type="checkbox" id="leadonly"> Lead-author papers only</label>'
+    pubs = (page_hero("Publications",
+                      "Publications",
+                      f'{len(rows)} papers, {n_lead} as one of the first {lead_max} authors. '
+                      f'Updated weekly from <a href="{E(p["links"]["ADS"])}">NASA ADS</a>.')
+            + '<section class="section papers-all"><div class="wrap">'
+            '<label class="toggle"><input type="checkbox" id="leadonly"> Lead-author papers only</label>'
             f'<div id="years">{years or "<p>The paper list fills in after the first ADS update.</p>"}</div>'
             '<script>document.getElementById("leadonly").addEventListener("change",function(e){'
             'document.getElementById("years").classList.toggle("leadonly",e.target.checked)})</script>'
-            '</section>')
+            '</div></section>')
 
-    hidden = {h.lower() for h in cfg.get("software_hidden_repos", [])}
+    hidden = {x.lower() for x in cfg.get("software_hidden_repos", [])}
     shown = [r for r in repos if not r.get("fork") and not r.get("archived") and r["name"].lower() not in hidden]
     soft = "".join(
-        f'<article class="card repo"><h3><a href="{E(r["html_url"])}">{E(r["name"])}</a></h3>'
-        f'<p>{E(r.get("description") or "")}</p>'
-        f'<p class="meta">{E(r.get("language") or "")}'
-        f'{" · ★ " + str(r["stargazers_count"]) if r.get("stargazers_count") else ""}'
-        f' · updated {E(r["pushed_at"][:10])}</p></article>' for r in shown)
-    software = (f'<section><h2>Software</h2><p class="lede">Public repositories on '
-                f'<a href="{E(p["links"]["GitHub"])}">GitHub</a>, most recently active first.</p>'
-                f'<div class="grid">{soft or "<p>The list fills in after the first GitHub update.</p>"}</div></section>')
+        f'<article><p class="eyebrow">{E(r.get("language") or "Code")}</p>'
+        f'<h3><a href="{E(r["html_url"])}">{E(r["name"])}</a></h3>'
+        + (f'<p>{E(r["description"])}</p>' if r.get("description") else "")
+        + f'<p class="meta">{"★ " + str(r["stargazers_count"]) + " · " if r.get("stargazers_count") else ""}'
+        f'updated {E(r["pushed_at"][:10])}</p></article>' for r in shown)
+    software = (page_hero("Software", "Software",
+                          f'Public repositories on <a href="{E(p["links"]["GitHub"])}">GitHub</a>, '
+                          'most recently active first. Updated weekly.')
+                + '<section class="section soft-all"><div class="wrap">'
+                f'<div class="research-grid repo-grid">{soft or "<p>The list fills in after the first GitHub update.</p>"}</div>'
+                '</div></section>')
 
-    out = {"index.html": page(p, "home", p["name"], home, status),
-           "publications.html": page(p, "pubs", "Publications · " + p["name"], pubs, status),
-           "software.html": page(p, "software", "Software · " + p["name"], software, status)}
+    out = {"index.html": page(p, "home", p["name"], home, status, hero),
+           "publications.html": page(p, "pubs", "Publications · " + p["name"], pubs, status, ""),
+           "software.html": page(p, "software", "Software · " + p["name"], software, status, "")}
     for name, text in out.items():
         with open(os.path.join(HERE, name), "w", encoding="utf-8") as f:
             f.write(text)

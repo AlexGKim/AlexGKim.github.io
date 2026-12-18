@@ -7,6 +7,20 @@
  "email": "agkim@lbl.gov",
  "address": "1 Cyclotron Road, Berkeley, CA 94720",
  "portrait": "assets/portrait.jpg",
+ "hero": {
+  "eyebrow": [
+   "Cosmologist",
+   "Berkeley Lab"
+  ],
+  "lede": "Measuring the expanding universe",
+  "summary": "I measure the universe's expansion and the growth of its structure, and I invent new ways of observing to trust the answer.",
+  "image": {
+   "src": "assets/hero.svg",
+   "alt": "Illustration: a Hubble diagram with supernovae and quasars, expanding rings, and interference fringes.",
+   "name": "Hubble diagram",
+   "source": "Type Ia supernovae (blue) and quasars (gold)"
+  }
+ },
  "links": {
   "ORCID": "https://orcid.org/0000-0001-6315-8743",
   "ADS": "https://ui.adsabs.harvard.edu/search/q=orcid%3A0000-0001-6315-8743&sort=date%20desc",
@@ -32,6 +46,7 @@
   "Gruber Cosmology Prize, 2007",
   "Invited Professorship, University of Lyon, 2018"
  ],
+ "research_intro": "My work combines observations, statistical methods and survey design to improve measurements of the universe.",
  "research": [
   {
    "name": "Peculiar velocities with DESI",
