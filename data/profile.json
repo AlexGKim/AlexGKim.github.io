@@ -15,12 +15,10 @@
   "lede": "Measuring the expanding universe",
   "summary": "I measure the universe's expansion and the growth of its structure, and I invent new ways of observing to trust the answer.",
   "image": {
-   "src": "assets/ngc1309.jpg",
-   "alt": "Hubble view of NGC 1309, a spiral galaxy with a bright center and blue star-forming regions.",
-   "href": "https://esahubble.org/images/potw2530a/",
-   "name": "NGC 1309",
-   "source": "Hubble Space Telescope",
-   "credit": "ESA/Hubble & NASA, L. Galbany, S. Jha, K. Noll, A. Riess"
+   "src": "assets/hero.svg",
+   "alt": "Illustration: a Hubble diagram with supernovae and quasars, expanding rings, and interference fringes.",
+   "name": "Hubble diagram",
+   "source": "Type Ia supernovae (blue) and quasars (gold)"
   }
  },
  "links": {
