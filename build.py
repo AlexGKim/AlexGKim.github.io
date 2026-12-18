@@ -189,6 +189,13 @@ def hero_figure(p):
     return ""
 
 
+def asset_version(path):
+    """Short hash of an asset, so browsers fetch it again whenever it changes."""
+    import hashlib
+    with open(os.path.join(HERE, path), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:10]
+
+
 def page(p, active, title, main, status, hero):
     nav = "".join(
         f'<a href="{href}"{" aria-current=page" if key == active else ""}>{label}</a>'
@@ -211,7 +218,7 @@ def page(p, active, title, main, status, hero):
 <meta name="theme-color" content="#10151f">
 <title>{E(title)}</title>
 <meta name="description" content="{E(p['name'])}, {E(p['title'])}, {E(p['institution'])}">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v={asset_version("assets/site.css")}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
