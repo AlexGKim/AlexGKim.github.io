@@ -45,7 +45,12 @@
   },
   {
    "name": "Intensity interferometry",
-   "blurb": "Measuring the angular sizes of stars, such as red clump giants, to calibrate distances.",
+   "blurb": "Measuring the angular sizes of stars, such as red clump giants, and of supernovae to calibrate distances.",
+   "papers": []
+  },
+  {
+   "name": "Quasars as distance indicators",
+   "blurb": "Developing quasars as standardizable distance indicators to extend the Hubble diagram to high redshift.",
    "papers": []
   }
  ]
