@@ -14,7 +14,9 @@ commits them.
 
 ## What to edit by hand (GitHub's web editor is fine)
 - `data/profile.json`: bio, positions, education, honors, research themes,
-  portrait. After reading it over, set `"reviewed"` to today's date.
+  portrait, and the home page's top banner (`hero`: eyebrow, tagline,
+  summary and picture with its credit; delete `hero.image` to show the
+  portrait there instead). `research_intro` is the line beside "Research". After reading it over, set `"reviewed"` to today's date.
 - `data/config.json`:
   - `featured_bibcodes`: papers to feature on Home, as ADS bibcodes or arXiv ids
     (`arXiv:2512.03227`). Use the arXiv id for preprints: it keeps working
