@@ -145,7 +145,7 @@ nav a[aria-current] { color: var(--night-text); }
   .about-portrait { width: 11rem; }
 }
 /* Compact home hero with a fading slideshow of research images */
-.hero:not(.page-hero) .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(1.5rem, 4vw, 3.5rem); padding-block: 1.1rem; align-items: stretch; }
+.hero:not(.page-hero) .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(1.5rem, 4vw, 3.5rem); padding-block: 1.1rem 2rem; align-items: stretch; }
 .hero:not(.page-hero) .hero-copy { align-self: center; }
 .hero:not(.page-hero) h1 { font-size: clamp(2.4rem, 4vw, 3.3rem); line-height: 1; margin: .2rem 0 .35rem; }
 .hero:not(.page-hero) .hero-lede { font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
@@ -162,7 +162,7 @@ nav a[aria-current] { color: var(--night-text); }
   .hero-slides .slide { animation: none; }
 }
 @media (max-width: 820px) {
-  .hero:not(.page-hero) .hero-inner { grid-template-columns: 1fr; gap: .8rem; padding-block: .9rem; }
+  .hero:not(.page-hero) .hero-inner { grid-template-columns: 1fr; gap: .8rem; padding-block: .9rem 1.5rem; }
   .hero:not(.page-hero) .hero-description { display: none; }
   .hero-slides { min-height: 0; height: auto; aspect-ratio: 3.4; }
 }
