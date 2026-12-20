@@ -345,8 +345,7 @@ def build(p, cfg, docs, repos, status, today):
         f'<div><h3 class="label">{lab}</h3><ul class="facts">{"".join(f"<li>{E(x)}</li>" for x in p[key])}</ul></div>'
         for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors"))
         if p.get(key))
-    # The portrait sits by the About text when the hero shows another picture.
-    about_pic = portrait_img(p, "about-portrait") if h.get("image") or h.get("images") else ""
+    about_pic = ""  # Alex asked for no portrait on the page (2026-12-20)
 
     home = (f'<section id="research" class="section research"><div class="wrap">'
             f'<div class="section-heading"><h2>Research</h2>'
