@@ -15,8 +15,10 @@ commits them.
 ## What to edit by hand (GitHub's web editor is fine)
 - `data/profile.json`: bio, positions, education, honors, research themes,
   portrait, and the home page's top banner (`hero`: eyebrow, tagline,
-  summary and picture (`assets/hero.svg`, an original drawing) with its caption; delete `hero.image` to show the
-  portrait there instead). `research_intro` is the line beside "Research". After reading it over, set `"reviewed"` to today's date.
+  summary, and `images`: the pictures that fade into one another every 6
+  seconds, each with `src`, `alt` and a `name` caption. The four drawings are
+  `assets/hero-*.svg`. Use a single `image` instead for one fixed picture, or
+  delete both to show the portrait there). `research_intro` is the line beside "Research". After reading it over, set `"reviewed"` to today's date.
 - `data/config.json`:
   - `featured_bibcodes`: papers to feature on Home, as ADS bibcodes or arXiv ids
     (`arXiv:2512.03227`). Use the arXiv id for preprints: it keeps working
