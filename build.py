@@ -177,8 +177,30 @@ def portrait_img(p, cls):
 
 
 def hero_figure(p):
-    """The framed picture in the home hero: the configured image, else the portrait."""
-    img = p.get("hero", {}).get("image")
+    """The framed picture in the home hero: a fading slideshow of the configured
+    images, a single configured image, else the portrait."""
+    h = p.get("hero", {})
+    imgs = h.get("images") or []
+    if imgs:
+        slides = "".join(
+            f'<figure class="slide"{" aria-hidden=true" if i else ""}>'
+            f'<img src="{E(im["src"])}" alt="{E(im.get("alt", ""))}"'
+            + (' fetchpriority="high"' if i == 0 else ' loading="lazy"') + '>'
+            + (f'<figcaption>{E(im["name"])}</figcaption>' if im.get("name") else "")
+            + '</figure>'
+            for i, im in enumerate(imgs))
+        # Each slide fades in over 1.2 s, holds, then fades out as the next fades in.
+        n, step, fade = len(imgs), 6, 1.2
+        total = n * step
+        pct = lambda t: f"{100 * t / total:.2f}%"
+        keys = (f'<style>@keyframes hero-fade {{0% {{opacity:0}} {pct(fade)} {{opacity:1}} '
+                f'{pct(step)} {{opacity:1}} {pct(step + fade)} {{opacity:0}} 100% {{opacity:0}}}}'
+                + "".join(f'.hero-slides .slide:nth-child({i + 1}){{animation-delay:{i * step - fade:g}s}}'
+                          for i in range(n))
+                + '</style>') if n > 1 else ""
+        return (keys + f'<div class="hero-figure hero-slides photo" style="--n:{n}" '
+                f'role="group" aria-label="Research topics">{slides}</div>')
+    img = h.get("image")
     if img:
         pic = (f'<img src="{E(img["src"])}" alt="{E(img.get("alt", ""))}" fetchpriority="high">')
         if img.get("href"):
@@ -324,7 +346,7 @@ def build(p, cfg, docs, repos, status, today):
         for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors"))
         if p.get(key))
     # The portrait sits by the About text when the hero shows another picture.
-    about_pic = portrait_img(p, "about-portrait") if h.get("image") else ""
+    about_pic = portrait_img(p, "about-portrait") if h.get("image") or h.get("images") else ""
 
     home = (f'<section id="research" class="section research"><div class="wrap">'
             f'<div class="section-heading"><h2>Research</h2>'
