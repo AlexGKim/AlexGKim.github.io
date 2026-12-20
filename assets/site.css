@@ -53,8 +53,8 @@ h1 { font-size: clamp(4.6rem, 9.5vw, 9rem); line-height: .98; margin: .7rem 0 1.
 .photo-label span:last-child, .photo-credit { color: var(--night-muted); }
 .photo-credit { font-size: .8rem; }
 .section { padding-block: clamp(3.5rem, 7vw, 6.6rem); }
-h2 { font-size: clamp(2.75rem, 5vw, 4.6rem); line-height: 1.02; }
-.section-heading { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem 2.5rem; padding-bottom: 2rem; }
+h2 { font-size: clamp(2rem, 3.4vw, 3.1rem); line-height: 1.05; }
+.section-heading { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem 2.5rem; padding-bottom: 1.6rem; }
 .section-heading > p { color: var(--muted); max-width: 29rem; }
 .research-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .research-grid article { padding: 1.65rem clamp(1.1rem, 2.5vw, 2.25rem) 1.85rem; }
@@ -75,7 +75,7 @@ h3 { font-size: 1.15rem; line-height: 1.35; letter-spacing: -.02em; }
 .paper-list p { margin-top: .25rem; }
 .bio { font-size: 1.17rem; color: var(--muted); max-width: 38rem; }
 .bio a { color: var(--link); }
-.contact { padding-block: clamp(2.5rem, 5vw, 4rem); }
+.contact { padding-block: clamp(2rem, 4vw, 3.25rem); }
 .contact .split { align-items: center; }
 .contact-links { display: flex; gap: .6rem 2rem; flex-wrap: wrap; color: var(--accent); }
 footer { border-top: 1px solid #30394a; color: var(--night-muted); }
@@ -167,11 +167,11 @@ nav a[aria-current] { color: var(--night-text); }
   .hero-slides { min-height: 0; height: auto; aspect-ratio: 3.4; }
 }
 /* Wide screens: use the full width instead of a heading column (2026-12-20) */
-.section { padding-block: clamp(2.75rem, 5vw, 4.5rem); }
+.section { padding-block: clamp(2.25rem, 4vw, 3.6rem); }
 .section-heading > p .text-link { margin-top: 0; }
 .paper-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 4vw, 3.5rem); border-top: 0; }
 .paper-cols li:nth-child(-n+2) { border-top: 1px solid #bdcad8; }
-.about-title { padding-bottom: 1.6rem; }
+.about-title { padding-bottom: 1.3rem; }
 .about-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: start; }
 .about-body .bio { max-width: 46rem; }
 .about-facts .facts-grid { grid-template-columns: 1fr; margin-top: 0; padding-top: 0; border-top: 0; gap: 1.25rem; padding-left: clamp(1.5rem, 3vw, 2.5rem); border-left: 1px solid var(--line); }
