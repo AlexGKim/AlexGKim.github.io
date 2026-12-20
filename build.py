@@ -351,17 +351,17 @@ def build(p, cfg, docs, repos, status, today):
             f'<div class="section-heading"><h2>Research</h2>'
             + (f'<p>{E(intro)}</p>' if intro else "<p></p>")
             + f'</div><div class="research-grid">{research}</div></div></section>'
-            f'<section id="publications" class="section papers"><div class="wrap split">'
-            f'<div><h2>Selected publications</h2>'
-            f'<a class="text-link" href="publications.html">All {len(rows)} publications, updated weekly from NASA ADS</a></div>'
-            f'<ul class="paper-list">'
+            f'<section id="publications" class="section papers"><div class="wrap">'
+            f'<div class="section-heading"><h2>Selected publications</h2>'
+            f'<p><a class="text-link" href="publications.html">All {len(rows)} publications, updated weekly from NASA ADS</a></p></div>'
+            f'<ul class="paper-list paper-cols">'
             + (year_list(featured) or '<li><div><p>The paper list fills in after the first ADS update.</p></div></li>')
             + '</ul></div></section>'
-            f'<section id="about" class="section about"><div class="wrap split">'
-            f'<div><h2>About</h2>{about_pic}</div><div>'
+            f'<section id="about" class="section about"><div class="wrap">'
+            f'<h2 class="about-title">About</h2>{about_pic}<div class="about-body"><div>'
             + "".join(f'<p class="bio">{md_links(x)}</p>' for x in p["bio"])
-            + f'<div class="facts-grid">{facts}</div>'
-            f'<a class="text-link" href="{E(cv)}">Curriculum vitae (PDF)</a></div></div></section>')
+            + f'</div><aside class="about-facts"><div class="facts-grid">{facts}</div>'
+            f'<a class="text-link" href="{E(cv)}">Curriculum vitae (PDF)</a></aside></div></div></section>')
 
     by_year = {}
     for d, pos in rows:
