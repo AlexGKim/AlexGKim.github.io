@@ -1,5 +1,7 @@
 {
  "pubs_updated": "December 20, 2026",
- "errors": [],
+ "errors": [
+  "ADS fetch failed: The read operation timed out"
+ ],
  "profile_review_due": false
 }
