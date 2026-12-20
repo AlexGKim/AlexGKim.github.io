@@ -345,22 +345,18 @@ def build(p, cfg, docs, repos, status, today):
         f'<div><h3 class="label">{lab}</h3><ul class="facts">{"".join(f"<li>{E(x)}</li>" for x in p[key])}</ul></div>'
         for lab, key in (("Positions", "positions"), ("Education", "education"), ("Honors", "honors"))
         if p.get(key))
-    # The portrait sits by the About text when the hero shows another picture.
-    about_pic = portrait_img(p, "about-portrait") if h.get("image") or h.get("images") else ""
+    about_pic = ""  # Alex asked for no portrait on the page (2026-12-20)
 
-    # Research and Selected publications share one section: side by side on
-    # wide screens, one after the other on narrow ones (see .duo in site.css).
-    home = (f'<section class="section duo-section"><div class="wrap duo">'
-            f'<div id="research" class="research">'
+    home = (f'<section id="research" class="section research"><div class="wrap">'
             f'<div class="section-heading"><h2>Research</h2>'
-            + (f'<p>{E(intro)}</p>' if intro else "")
-            + f'</div><div class="research-grid">{research}</div></div>'
-            f'<div id="publications" class="papers">'
-            f'<div class="section-heading"><h2>Selected publications</h2>'
+            + (f'<p>{E(intro)}</p>' if intro else "<p></p>")
+            + f'</div><div class="research-grid">{research}</div></div></section>'
+            f'<section id="publications" class="section papers"><div class="wrap split">'
+            f'<div><h2>Selected publications</h2>'
             f'<a class="text-link" href="publications.html">All {len(rows)} publications, updated weekly from NASA ADS</a></div>'
             f'<ul class="paper-list">'
             + (year_list(featured) or '<li><div><p>The paper list fills in after the first ADS update.</p></div></li>')
-            + '</ul></div></div></section>'
+            + '</ul></div></section>'
             f'<section id="about" class="section about"><div class="wrap split">'
             f'<div><h2>About</h2>{about_pic}</div><div>'
             + "".join(f'<p class="bio">{md_links(x)}</p>' for x in p["bio"])
